@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { DeltaShell } from "@/components/delta/delta-shell";
 import { DeltaReadme } from "@/components/delta/delta-readme";
+import { DeltaArtworkPreview } from "@/components/delta/delta-artwork-preview";
 import { DeltaForm, type DeltaFormResult } from "@/components/delta/delta-form";
 import { DeltaWindow } from "@/components/delta/delta-window";
 import { MacGateDialog } from "@/components/delta/mac-gate-dialog";
@@ -61,6 +62,7 @@ type RafflePayload = {
     wallet: string;
   } | null;
   drawWinners?: DeltaWinnerRow[] | null;
+  customArtworkUrl?: string | null;
 };
 
 export default function RaffleDetailClient({ slug }: { slug: string }) {
@@ -402,7 +404,15 @@ export default function RaffleDetailClient({ slug }: { slug: string }) {
       </div>
 
       <div className="al-windows">
-        {readme ? <DeltaReadme details={readme} inactive /> : null}
+        <div className="al-raffle-left-stack">
+          {raffle.customArtworkUrl ? (
+            <DeltaArtworkPreview
+              imageUrl={raffle.customArtworkUrl}
+              alt={raffle.title}
+            />
+          ) : null}
+          {readme ? <DeltaReadme details={readme} inactive /> : null}
+        </div>
 
         {showDrawWinners ? (
           <DeltaWinners

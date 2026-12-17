@@ -1055,6 +1055,72 @@ body {
   align-items: start !important;
 }
 
+.arena-portfolio-wrapper .al-raffle-left-stack {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 12px !important;
+  min-width: 0 !important;
+  max-height: min(70vh, 540px) !important;
+}
+
+.arena-portfolio-wrapper .al-raffle-left-stack > .al-win {
+  display: flex !important;
+  flex-direction: column !important;
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  overflow: hidden !important;
+}
+
+.arena-portfolio-wrapper .al-raffle-left-stack .al-readme-menu {
+  flex-shrink: 0 !important;
+}
+
+.arena-portfolio-wrapper .al-raffle-left-stack .al-readme-body {
+  flex: 1 1 auto !important;
+  min-height: 140px !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  scrollbar-width: thin !important;
+  scrollbar-color: #808080 #fff !important;
+}
+
+.arena-portfolio-wrapper .al-raffle-left-stack .al-readme-body::-webkit-scrollbar {
+  width: 14px !important;
+}
+
+.arena-portfolio-wrapper .al-raffle-left-stack .al-readme-body::-webkit-scrollbar-track {
+  background: #fff !important;
+  border-left: 1px solid #c0c0c0 !important;
+}
+
+.arena-portfolio-wrapper .al-raffle-left-stack .al-readme-body::-webkit-scrollbar-thumb {
+  background: #c0c0c0 !important;
+  border: 2px solid !important;
+  border-color: #dfdfdf #404040 #404040 #dfdfdf !important;
+  box-shadow: inset -1px -1px 0 #808080, inset 1px 1px 0 #fff !important;
+}
+
+.arena-portfolio-wrapper .al-artwork-preview {
+  flex-shrink: 0 !important;
+  margin: 0 !important;
+  width: 100% !important;
+  max-width: 280px !important;
+  padding: 4px !important;
+  background: #c0c0c0 !important;
+  border: 2px solid !important;
+  border-color: #dfdfdf #404040 #404040 #dfdfdf !important;
+  box-shadow: 1px 1px 0 #000 !important;
+}
+
+.arena-portfolio-wrapper .al-artwork-preview img {
+  display: block !important;
+  width: 100% !important;
+  max-height: min(32vh, 240px) !important;
+  object-fit: contain !important;
+  background: #fff !important;
+  border: 2px inset #808080 !important;
+}
+
 .arena-portfolio-wrapper .al-windows-single,
 .delta-admin-shell .al-windows-single {
   grid-template-columns: 1fr !important;
@@ -2285,6 +2351,17 @@ body {
 .delta-admin-shell .al-admin-file-btn {
   cursor: pointer !important;
   display: inline-block !important;
+}
+
+.delta-admin-shell .al-admin-artwork-file-row {
+  grid-template-columns: 1fr auto !important;
+  align-items: end !important;
+  margin-bottom: 10px !important;
+}
+
+.delta-admin-shell .al-admin-artwork-file-row .al-admin-input {
+  font-family: "Courier New", Courier, monospace !important;
+  font-size: 11px !important;
 }
 
 .delta-admin-shell .al-admin-steps {

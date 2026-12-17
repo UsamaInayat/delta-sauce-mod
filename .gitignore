@@ -37,3 +37,7 @@ next-env.d.ts
 # prisma
 /prisma/*.db
 /prisma/*.db-journal
+.env*
+
+# local dev preview assets
+public/dev-preview-artwork.jpg

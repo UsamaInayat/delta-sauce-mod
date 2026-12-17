@@ -10,6 +10,7 @@ import {
   validatePasswordProtectedForPublish,
 } from "@/lib/raffles/raffle-password-fields";
 import { normalizeXProfileUrl } from "@/lib/raffles/artist-x";
+import { artworkImageExpiresAt } from "@/lib/raffles/artwork-image";
 
 function parseOptionalText(value: unknown) {
   const trimmed = String(value ?? "").trim();
@@ -64,6 +65,10 @@ function buildUpdateData(body: Record<string, unknown>) {
     openseaUrl: (body.openseaUrl as string | null | undefined) ?? null,
     artworkCollection:
       (body.artworkCollection as string | null | undefined) ?? null,
+    customArtworkEnabled:
+      body.customArtworkEnabled == null
+        ? undefined
+        : Boolean(body.customArtworkEnabled),
   };
 }
 
@@ -82,6 +87,7 @@ export async function GET(
     where: { id },
     include: {
       collections: { include: { collection: true } },
+      artworkImageUpload: { select: { fileName: true, expiresAt: true } },
       _count: { select: { entries: true } },
     },
   });
@@ -90,10 +96,14 @@ export async function GET(
     return NextResponse.json({ error: "Not found" }, { status: 404 });
   }
 
+  const { artworkImageUpload, ...rest } = raffle;
+
   return NextResponse.json({
     raffle: sanitizeRaffleForAdmin({
-      ...raffle!,
-      lifecycle: getRaffleLifecycleLabel(raffle!),
+      ...rest,
+      lifecycle: getRaffleLifecycleLabel(raffle),
+      customArtworkFileName: artworkImageUpload?.fileName ?? null,
+      artworkImageLocked: raffle.status !== RaffleStatus.DRAFT,
     }),
   });
 }
@@ -134,6 +144,9 @@ export async function PATCH(
 
   if (existing.status !== RaffleStatus.DRAFT) {
     delete (updateData as { passwordProtected?: boolean }).passwordProtected;
+    delete (updateData as { customArtworkEnabled?: boolean }).customArtworkEnabled;
+  } else if (body.customArtworkEnabled === false) {
+    await prisma.raffleArtworkImage.deleteMany({ where: { raffleId: id } });
   } else {
     Object.assign(
       updateData,
@@ -179,12 +192,18 @@ export async function PATCH(
     where: { id },
     include: {
       collections: { include: { collection: true } },
+      artworkImageUpload: { select: { fileName: true } },
       _count: { select: { entries: true } },
     },
   });
 
+  const { artworkImageUpload, ...rest } = raffle!;
   return NextResponse.json({
-    raffle: sanitizeRaffleForAdmin(raffle!),
+    raffle: sanitizeRaffleForAdmin({
+      ...rest,
+      customArtworkFileName: artworkImageUpload?.fileName ?? null,
+      artworkImageLocked: rest.status !== RaffleStatus.DRAFT,
+    }),
   });
 }
 
@@ -222,12 +241,18 @@ export async function POST(
       return NextResponse.json({ error: publishError }, { status: 400 });
     }
 
+    const publishedAt = new Date();
     await prisma.raffle.update({
       where: { id },
       data: {
         status: RaffleStatus.PUBLISHED,
-        publishedAt: new Date(),
+        publishedAt,
       },
+    });
+
+    await prisma.raffleArtworkImage.updateMany({
+      where: { raffleId: id },
+      data: { expiresAt: artworkImageExpiresAt(publishedAt) },
     });
 
     const { kickRaffleMaintenance } = await import("@/lib/raffles/maintenance");

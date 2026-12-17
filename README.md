@@ -74,7 +74,7 @@ When you publish, the admin API returns `cronHint.pingAt` (ISO time ≈ `endsAt`
 
 Example: `0 4 * * *` (04:00 UTC daily). Each run does one cheap `COUNT`; if nothing is past `endsAt`, it returns `{ skipped: true }` and almost no work.
 
-**Password cleanup (optional):** `GET .../api/cron/process?maintenance=1` once a week.
+**Password + artwork cleanup (optional):** `GET .../api/cron/process?maintenance=1` once a week (drops raffle passwords after close and custom artwork images 30 days after publish).
 
 Do **not** use every 1–5 minutes — that was the old cost problem and is unnecessary on Vercel.
 

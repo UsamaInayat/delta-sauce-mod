@@ -30,6 +30,25 @@ try {
     ALTER TABLE "Raffle" ADD COLUMN IF NOT EXISTS "artistXUrl" TEXT;
     ALTER TABLE "Raffle" ADD COLUMN IF NOT EXISTS "mintPrice" TEXT;
     ALTER TABLE "Raffle" ADD COLUMN IF NOT EXISTS "supply" TEXT;
+    ALTER TABLE "Raffle" ADD COLUMN IF NOT EXISTS "customArtworkEnabled" BOOLEAN NOT NULL DEFAULT false;
+  `);
+
+  await prisma.$executeRawUnsafe(`
+    CREATE TABLE IF NOT EXISTS "RaffleArtworkImage" (
+      "id" TEXT NOT NULL,
+      "raffleId" TEXT NOT NULL,
+      "fileName" TEXT NOT NULL,
+      "mimeType" TEXT NOT NULL,
+      "data" BYTEA NOT NULL,
+      "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      "expiresAt" TIMESTAMP(3),
+      CONSTRAINT "RaffleArtworkImage_pkey" PRIMARY KEY ("id")
+    );
+  `);
+
+  await prisma.$executeRawUnsafe(`
+    CREATE UNIQUE INDEX IF NOT EXISTS "RaffleArtworkImage_raffleId_key" ON "RaffleArtworkImage"("raffleId");
+    CREATE INDEX IF NOT EXISTS "RaffleArtworkImage_expiresAt_idx" ON "RaffleArtworkImage"("expiresAt");
   `);
 
   await ensureEntryStatusEnum();

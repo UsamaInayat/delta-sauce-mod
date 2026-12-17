@@ -170,6 +170,7 @@ export async function POST(req: NextRequest) {
       openseaUrl: body.openseaUrl ?? null,
       artworkImage,
       artworkCollection: body.artworkCollection ?? null,
+      customArtworkEnabled: Boolean(body.customArtworkEnabled),
       status: RaffleStatus.DRAFT,
     },
   });

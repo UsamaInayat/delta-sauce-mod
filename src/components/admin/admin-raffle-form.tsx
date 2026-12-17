@@ -51,6 +51,9 @@ type LoadedRaffle = {
   itemName: string | null;
   openseaUrl: string | null;
   artworkCollection: string | null;
+  customArtworkEnabled?: boolean;
+  customArtworkFileName?: string | null;
+  artworkImageLocked?: boolean;
 };
 
 function raffleToForm(raffle: LoadedRaffle) {
@@ -74,6 +77,7 @@ function raffleToForm(raffle: LoadedRaffle) {
     itemName: raffle.itemName ?? "",
     openseaUrl: raffle.openseaUrl ?? "",
     artworkCollection: raffle.artworkCollection ?? "",
+    customArtworkEnabled: Boolean(raffle.customArtworkEnabled),
   };
 }
 
@@ -97,6 +101,10 @@ export default function AdminRaffleForm({
   const [passwordError, setPasswordError] = useState("");
   const [raffleStatus, setRaffleStatus] = useState<string>("DRAFT");
   const [hasSavedPassword, setHasSavedPassword] = useState(false);
+  const [savedArtworkFileName, setSavedArtworkFileName] = useState("");
+  const [pendingArtworkFile, setPendingArtworkFile] = useState<File | null>(null);
+  const [artworkImageLocked, setArtworkImageLocked] = useState(false);
+  const [removeArtworkOnSave, setRemoveArtworkOnSave] = useState(false);
 
   const [form, setForm] = useState({
     title: "",
@@ -119,6 +127,7 @@ export default function AdminRaffleForm({
     itemName: "",
     openseaUrl: "",
     artworkCollection: "",
+    customArtworkEnabled: false,
   });
 
   useEffect(() => {
@@ -136,9 +145,53 @@ export default function AdminRaffleForm({
         if (!raffle) return;
         setRaffleStatus(raffle.status ?? "DRAFT");
         setHasSavedPassword(Boolean(raffle.passwordSaved));
+        setSavedArtworkFileName(raffle.customArtworkFileName ?? "");
+        setArtworkImageLocked(Boolean(raffle.artworkImageLocked));
+        setPendingArtworkFile(null);
+        setRemoveArtworkOnSave(false);
         setForm({ ...raffleToForm(raffle), password: "" });
       });
   }, [raffleId]);
+
+  async function syncArtworkImageUpload(id: string) {
+    if (artworkImageLocked) return;
+
+    if (!form.customArtworkEnabled || removeArtworkOnSave) {
+      if (savedArtworkFileName || pendingArtworkFile) {
+        const res = await fetch(`/api/admin/raffles/${id}/artwork-image`, {
+          method: "DELETE",
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          throw new Error(
+            (data as { error?: string }).error ?? "Could not remove artwork image.",
+          );
+        }
+      }
+      setSavedArtworkFileName("");
+      setPendingArtworkFile(null);
+      setRemoveArtworkOnSave(false);
+      return;
+    }
+
+    if (!pendingArtworkFile) return;
+
+    const body = new FormData();
+    body.append("file", pendingArtworkFile);
+    const res = await fetch(`/api/admin/raffles/${id}/artwork-image`, {
+      method: "PUT",
+      body,
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      throw new Error(
+        (data as { error?: string }).error ?? "Artwork image upload failed.",
+      );
+    }
+    setSavedArtworkFileName(pendingArtworkFile.name);
+    setPendingArtworkFile(null);
+    setRemoveArtworkOnSave(false);
+  }
 
   function setStartsFromPreset(minutes: number) {
     setForm((f) => ({
@@ -167,9 +220,12 @@ export default function AdminRaffleForm({
     if (!res.ok) {
       throw new Error(data.error ?? "Save failed");
     }
+    await syncArtworkImageUpload(id);
     const raffle = data.raffle as LoadedRaffle;
     setRaffleStatus(raffle.status ?? "DRAFT");
     setHasSavedPassword(Boolean(raffle.passwordSaved));
+    setSavedArtworkFileName(raffle.customArtworkFileName ?? savedArtworkFileName);
+    setArtworkImageLocked(Boolean(raffle.artworkImageLocked));
     if (form.password.trim()) {
       setForm((f) => ({ ...f, password: "" }));
     }
@@ -247,7 +303,9 @@ export default function AdminRaffleForm({
       throw new Error(data.error ?? "Save failed");
     }
     const raffle = data.raffle as LoadedRaffle;
+    await syncArtworkImageUpload(raffle.id);
     setHasSavedPassword(Boolean(raffle.passwordSaved));
+    setSavedArtworkFileName(raffle.customArtworkFileName ?? pendingArtworkFile?.name ?? "");
     return raffle.id;
   }
 
@@ -303,6 +361,9 @@ export default function AdminRaffleForm({
 
   const isArtwork = form.type === "ARTWORK_GIVEAWAY";
   const isDraft = raffleStatus === "DRAFT";
+  const canEditArtworkImage = isDraft && !artworkImageLocked;
+  const artworkFileLabel =
+    pendingArtworkFile?.name ?? savedArtworkFileName ?? "";
 
   return (
     <DeltaAdminShell pageTitle={raffleId ? "Edit Raffle" : "Create Raffle"}>
@@ -511,6 +572,75 @@ export default function AdminRaffleForm({
               onChange={(e) => setForm({ ...form, winnerCount: e.target.value })}
             />
           </label>
+        ) : null}
+
+        {isArtwork ? (
+          <>
+            <fieldset className="al-admin-fieldset">
+              <legend>Add a custom artwork image?</legend>
+              <button
+                type="button"
+                className={`al-admin-toggle${form.customArtworkEnabled ? " active" : ""}`}
+                disabled={!canEditArtworkImage}
+                onClick={() => {
+                  setRemoveArtworkOnSave(false);
+                  setForm({ ...form, customArtworkEnabled: true });
+                }}
+              >
+                Yes
+              </button>
+              <button
+                type="button"
+                className={`al-admin-toggle${!form.customArtworkEnabled ? " active" : ""}`}
+                disabled={!canEditArtworkImage}
+                onClick={() => {
+                  setPendingArtworkFile(null);
+                  setRemoveArtworkOnSave(true);
+                  setForm({ ...form, customArtworkEnabled: false });
+                }}
+              >
+                No
+              </button>
+            </fieldset>
+
+            {form.customArtworkEnabled ? (
+              <div className="al-admin-field-row al-admin-artwork-file-row">
+                <label className="al-admin-label">
+                  Image file
+                  <input
+                    className="al-admin-input"
+                    readOnly
+                    value={artworkFileLabel}
+                    placeholder="No file selected"
+                  />
+                </label>
+                <label
+                  className={`al-admin-btn al-admin-file-btn${!canEditArtworkImage ? " disabled" : ""}`}
+                  style={!canEditArtworkImage ? { opacity: 0.6, pointerEvents: "none" } : undefined}
+                >
+                  Add image
+                  <input
+                    type="file"
+                    accept="image/jpeg,image/png,image/gif,image/webp"
+                    hidden
+                    disabled={!canEditArtworkImage}
+                    onChange={(event) => {
+                      const file = event.target.files?.[0];
+                      event.target.value = "";
+                      if (!file) return;
+                      setRemoveArtworkOnSave(false);
+                      setPendingArtworkFile(file);
+                    }}
+                  />
+                </label>
+              </div>
+            ) : null}
+            {form.customArtworkEnabled && !canEditArtworkImage && artworkFileLabel ? (
+              <p className="arena-form-note">
+                This image is locked after publish (stored for 30 days).
+              </p>
+            ) : null}
+          </>
         ) : null}
 
         <fieldset className="al-admin-fieldset">

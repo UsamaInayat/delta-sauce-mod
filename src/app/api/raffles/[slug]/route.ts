@@ -17,6 +17,7 @@ import {
 } from "@/lib/raffles/entry";
 import { isDrawRaffleType } from "@/lib/raffles/win-chance";
 import { triggerAutoFinalizeIfDue } from "@/lib/raffles/auto-finalize";
+import { hasActiveArtworkImageForRaffle } from "@/lib/raffles/artwork-image";
 
 export async function GET(
   req: NextRequest,
@@ -90,6 +91,15 @@ export async function GET(
     ? await getPublicDrawWinners(raffle)
     : null;
 
+  const hasCustomArtwork =
+    raffle.type === "ARTWORK_GIVEAWAY" &&
+    (await hasActiveArtworkImageForRaffle(raffle.id, {
+      customArtworkEnabled: raffle.customArtworkEnabled,
+    }));
+  const customArtworkUrl = hasCustomArtwork
+    ? `/api/raffles/${raffle.slug}/artwork-image`
+    : null;
+
   return NextResponse.json({
     raffle: {
       slug: raffle.slug,
@@ -118,6 +128,7 @@ export async function GET(
       userEntry,
       result,
       drawWinners,
+      customArtworkUrl,
     },
   });
 }

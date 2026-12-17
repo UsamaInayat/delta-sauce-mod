@@ -35,7 +35,13 @@ export async function runMinimalCronMaintenance(
     const { clearExpiredRafflePasswords } = await import(
       "@/lib/raffles/raffle-password-cleanup"
     );
-    await clearExpiredRafflePasswords().catch(() => null);
+    const { clearExpiredArtworkImages } = await import(
+      "@/lib/raffles/artwork-image"
+    );
+    await Promise.all([
+      clearExpiredRafflePasswords().catch(() => null),
+      clearExpiredArtworkImages().catch(() => null),
+    ]);
     return { ok: true as const, mode: "maintenance" as const };
   }
 
