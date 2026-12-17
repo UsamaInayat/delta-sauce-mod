@@ -29,16 +29,19 @@ export default function ArtworkRafflePreviewPage() {
         <div className="al-raffle-left-stack">
           <DeltaArtworkPreview
             imageUrl={sampleImageUrl}
-            alt="SURVIVE — artwork preview"
+            alt="Mystery Art Pool — artwork preview"
+            caption="Edition #42 — sample item name under image"
           />
           <DeltaReadme
             inactive
             details={{
-              about: sampleAbout,
+              about: undefined,
               status: "LIVE",
               statusOpen: true,
               chain: "ETHEREUM",
               entries: "1 PER WALLET",
+              mintPrice: "0.08 ETH",
+              mintPriceLabel: "PRICE",
               dropDate: "Fri, Dec 19, 8:00 PM",
               usedFor: "ARTWORK GIVEAWAY",
               artist: "DeltaSauce",

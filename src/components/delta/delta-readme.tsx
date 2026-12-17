@@ -12,6 +12,7 @@ export type DeltaReadmeDetails = {
   winChance?: string;
   supply?: string;
   mintPrice?: string;
+  mintPriceLabel?: string;
   dropDate?: string;
   usedFor?: string;
   artist: string;
@@ -35,6 +36,7 @@ export function DeltaReadme({ details, inactive = true }: DeltaReadmeProps) {
     winChance,
     supply,
     mintPrice,
+    mintPriceLabel = "MINT PRICE",
     dropDate = "TBA",
     usedFor = "SELECT DROPS",
     artist,
@@ -98,7 +100,7 @@ export function DeltaReadme({ details, inactive = true }: DeltaReadmeProps) {
         ) : null}
         {mintPrice ? (
           <div className="al-kv">
-            <span>MINT PRICE</span>
+            <span>{mintPriceLabel}</span>
             <span>{mintPrice}</span>
           </div>
         ) : null}

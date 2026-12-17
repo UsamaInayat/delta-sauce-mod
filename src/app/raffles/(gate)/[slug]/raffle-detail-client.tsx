@@ -22,6 +22,10 @@ import {
 } from "@/lib/auth/gate-browser-session";
 import { DeltaWinners, type DeltaWinnerRow } from "@/components/delta/delta-winners";
 import { drawWinChanceCopy, isDrawRaffleType } from "@/lib/raffles/win-chance";
+import {
+  artworkGiveawayAboutText,
+  artworkGiveawayImageCaption,
+} from "@/lib/raffles/artwork-giveaway";
 
 type RafflePayload = {
   slug: string;
@@ -63,6 +67,7 @@ type RafflePayload = {
   } | null;
   drawWinners?: DeltaWinnerRow[] | null;
   customArtworkUrl?: string | null;
+  itemName?: string | null;
 };
 
 export default function RaffleDetailClient({ slug }: { slug: string }) {
@@ -301,8 +306,18 @@ export default function RaffleDetailClient({ slug }: { slug: string }) {
     if (!raffle) return null;
     const drawFinalized =
       isDrawRaffleType(raffle.type) && raffle.drawWinners != null;
+    const hasCustomArtworkImage = Boolean(raffle.customArtworkUrl);
+    const artworkAbout =
+      raffle.type === "ARTWORK_GIVEAWAY"
+        ? artworkGiveawayAboutText({
+            itemName: raffle.itemName,
+            description: raffle.description,
+            hasCustomArtworkImage,
+          })
+        : raffle.description.replace(/<[^>]+>/g, "").trim().slice(0, 500);
+
     return {
-      about: raffle.description.replace(/<[^>]+>/g, "").slice(0, 500),
+      about: artworkAbout ? artworkAbout.slice(0, 500) : undefined,
       status: raffle.lifecycle,
       statusOpen: raffle.enterable,
       chain: raffle.chain,
@@ -321,8 +336,10 @@ export default function RaffleDetailClient({ slug }: { slug: string }) {
           : raffle.supply?.trim() || "TBA",
       mintPrice:
         raffle.type === "ARTWORK_GIVEAWAY"
-          ? undefined
+          ? raffle.mintPrice?.trim() || undefined
           : raffle.mintPrice?.trim() || "TBA",
+      mintPriceLabel:
+        raffle.type === "ARTWORK_GIVEAWAY" ? "PRICE" : "MINT PRICE",
       dropDate: formatLocalDateTime(raffle.endsAt),
       usedFor: raffle.phase ?? raffle.type.replace(/_/g, " "),
       artist: raffle.artist ?? "DeltaSauce",
@@ -384,6 +401,14 @@ export default function RaffleDetailClient({ slug }: { slug: string }) {
   const showDrawWinners =
     isDrawRaffleType(raffle.type) && raffle.drawWinners != null;
 
+  const artworkCaption =
+    raffle.type === "ARTWORK_GIVEAWAY"
+      ? artworkGiveawayImageCaption({
+          itemName: raffle.itemName,
+          hasCustomArtworkImage: Boolean(raffle.customArtworkUrl),
+        })
+      : null;
+
   return (
     <DeltaShell
       breadcrumb={[{ label: "Raffles", href: "/raffles" }]}
@@ -409,6 +434,7 @@ export default function RaffleDetailClient({ slug }: { slug: string }) {
             <DeltaArtworkPreview
               imageUrl={raffle.customArtworkUrl}
               alt={raffle.title}
+              caption={artworkCaption}
             />
           ) : null}
           {readme ? <DeltaReadme details={readme} inactive /> : null}

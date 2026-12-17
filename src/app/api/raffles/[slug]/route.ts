@@ -129,6 +129,7 @@ export async function GET(
       result,
       drawWinners,
       customArtworkUrl,
+      itemName: raffle.itemName,
     },
   });
 }

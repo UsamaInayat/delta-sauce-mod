@@ -8,7 +8,6 @@ import { fetchOpenseaNft } from "@/lib/blockchain/holdings";
 import { sanitizeRaffleForAdmin } from "@/lib/auth/raffle-password";
 import { buildRafflePasswordUpdate } from "@/lib/raffles/raffle-password-fields";
 import { normalizeXProfileUrl } from "@/lib/raffles/artist-x";
-
 function parseArtistXUrl(value: unknown) {
   const trimmed = String(value ?? "").trim();
   if (!trimmed) return null;
@@ -96,7 +95,15 @@ export async function POST(req: NextRequest) {
       ? String(body.itemName ?? body.title ?? "").trim()
       : String(body.title ?? "").trim();
   if (!title) {
-    return NextResponse.json({ error: "Title required" }, { status: 400 });
+    return NextResponse.json(
+      {
+        error:
+          type === RaffleType.ARTWORK_GIVEAWAY
+            ? "Item name is required."
+            : "Title required",
+      },
+      { status: 400 },
+    );
   }
 
   const passwordFields = buildRafflePasswordUpdate(body, false);

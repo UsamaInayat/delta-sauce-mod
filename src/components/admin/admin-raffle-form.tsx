@@ -7,7 +7,6 @@ import { DeltaAdminWindow } from "@/components/admin/delta-admin-window";
 import { TimePresetTag } from "@/components/admin/time-preset-tag";
 import { toDateTimeLocalInputValue, parseDateTimeLocalValue, localInputToIso } from "@/lib/datetime/local-input";
 import { isValidXProfileUrl } from "@/lib/raffles/artist-x";
-
 const RAFFLE_TYPES = [
   { value: "LUCKY_DRAW", label: "Lucky Draw" },
   { value: "FCFS", label: "FCFS Wallet Collection" },
@@ -248,7 +247,6 @@ export default function AdminRaffleForm({
         phase: "",
         artist: "",
         description: "",
-        mintPrice: "",
         supply: "",
       };
     }
@@ -398,6 +396,15 @@ export default function AdminRaffleForm({
                 className="al-admin-input"
                 value={form.itemName}
                 onChange={(e) => setForm({ ...form, itemName: e.target.value })}
+              />
+            </label>
+            <label className="al-admin-label">
+              Price
+              <input
+                className="al-admin-input"
+                value={form.mintPrice}
+                onChange={(e) => setForm({ ...form, mintPrice: e.target.value })}
+                placeholder="0.08 ETH (optional)"
               />
             </label>
             <label className="al-admin-label">
